@@ -25,14 +25,24 @@ button{margin-top:20px;padding:10px 18px;font-size:16px}small{color:#666}.ok{col
 <input name="triggerPin" id="triggerPin" type="number" min="0" max="39">
 <small>Pin wired to the Spotify board's amp pin (default 27). Also connect GND to GND.</small>
 <label><input type="checkbox" name="powerOffOnStop" id="powerOffOnStop" style="width:auto"> Put the receiver in standby 10 minutes after Spotify stops</label>
+<h2>Alexa &amp; Google Assistant</h2>
+<small>Create a free account at sinric.pro, add a device of type <b>Speaker</b> named e.g. "Receiver",
+then copy the codes from <i>Credentials</i> and the device's ID here. Saving restarts the bridge.</small>
+<label>App Key</label><input name="sinricKey" id="sinricKey" autocomplete="off">
+<label>App Secret</label><input name="sinricSecret" id="sinricSecret" type="password" autocomplete="off" placeholder="">
+<label>Device ID</label><input name="sinricDevice" id="sinricDevice" autocomplete="off">
+<label>Voice volume limit</label><input name="voiceVolumeCap" id="voiceVolumeCap" type="number" min="0" max="100">
+<small>"Alexa, set the receiver to 100" will stop at this level.</small>
 <button type="submit">Save</button>
 </form>
 <p><a href="/">Open the remote</a></p>
 <script>
 async function load(){const c=await (await fetch('/api/config')).json();
 receiver.value=c.receiver;spotifyInput.value=c.spotifyInput;triggerPin.value=c.triggerPin;powerOffOnStop.checked=c.powerOffOnStop;
+sinricKey.value=c.sinricKey;sinricDevice.value=c.sinricDevice;voiceVolumeCap.value=c.voiceVolumeCap;
+sinricSecret.placeholder=c.sinricSecretSet?'saved (leave empty to keep)':'';
 status.innerHTML=(c.connected?'<span class=ok>Connected to receiver '+c.connectedTo+'</span>':'Not connected to a receiver yet')+
-'<br>Spotify trigger: '+(c.trigger?'playing':'idle')+(location.search.includes('saved')?'<br><b>Saved.</b>':'');}
+'<br>Spotify trigger: '+(c.trigger?'playing':'idle')+'<br>Alexa/Google: '+(c.voiceConnected?'<span class=ok>connected</span>':(c.sinricKey?'connecting…':'off'))+(location.search.includes('saved')?'<br><b>Saved.</b>':'');}
 async function scan(){found.textContent='Searching…';await fetch('/api/discover');await new Promise(r=>setTimeout(r,2500));const r=await (await fetch('/api/discover')).json();
 found.innerHTML=r.length?r.map(x=>'<a href=# onclick="receiver.value=\''+x.host+'\';return false">'+x.model+' '+x.host+'</a>').join(' '):'None found';}
 load();

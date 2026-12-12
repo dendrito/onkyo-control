@@ -16,11 +16,12 @@
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <WiFi.h>
-#include <WiFiManager.h>
 #include <WiFiUdp.h>
 
 #include "eiscp.h"
 #include "setup_page.h"
+#include "voice.h"
+#include "wifi_setup.h"
 
 static AsyncWebServer server(80);
 static AsyncWebSocket ws("/ws");
@@ -34,6 +35,9 @@ struct Config {
   String spotifyInput;  // SLI code for the trigger, e.g. "03". Empty = off.
   int triggerPin = 27;  // GPIO wired to the Spotify board's amp pin.
   bool powerOffOnStop = false;  // Standby after Spotify stops for 10 min.
+  // Sinric Pro (Alexa / Google Assistant). Empty = voice control off.
+  String sinricKey, sinricSecret, sinricDevice;
+  int voiceVolumeCap = 60;
 } cfg;
 
 static void loadConfig() {
@@ -42,6 +46,10 @@ static void loadConfig() {
   cfg.spotifyInput = prefs.getString("spotify", "");
   cfg.triggerPin = prefs.getInt("pin", 27);
   cfg.powerOffOnStop = prefs.getBool("autooff", false);
+  cfg.sinricKey = prefs.getString("sKey", "");
+  cfg.sinricSecret = prefs.getString("sSecret", "");
+  cfg.sinricDevice = prefs.getString("sDevice", "");
+  cfg.voiceVolumeCap = prefs.getInt("vCap", 60);
   prefs.end();
 }
 
@@ -51,6 +59,10 @@ static void saveConfig() {
   prefs.putString("spotify", cfg.spotifyInput);
   prefs.putInt("pin", cfg.triggerPin);
   prefs.putBool("autooff", cfg.powerOffOnStop);
+  prefs.putString("sKey", cfg.sinricKey);
+  prefs.putString("sSecret", cfg.sinricSecret);
+  prefs.putString("sDevice", cfg.sinricDevice);
+  prefs.putInt("vCap", cfg.voiceVolumeCap);
   prefs.end();
 }
 
@@ -59,6 +71,7 @@ struct Found { String host, model; };
 static std::vector<Found> discovered;
 
 static volatile bool scanRequested = true;  // Scan once at boot.
+static uint32_t restartAt = 0;
 
 static void discover(uint32_t waitMs = 1500) {
   WiFiUDP udp;
@@ -105,6 +118,7 @@ static String rxHost;
 static bool rxConnected = false;
 static uint32_t nextConnectAt = 0;
 static std::vector<String> outbox;  // Commands waiting for the connection.
+static std::vector<String> inbox;   // Receiver messages for loop() (voice state).
 
 static void broadcastStatus() {
   JsonDocument j;
@@ -163,7 +177,12 @@ static void connectReceiver() {
     xSemaphoreGive(txLock);
   });
   rx->onData([](void*, AsyncClient*, void* data, size_t len) {
-    rxDecoder.feed((const uint8_t*)data, len, [](const String& m) { ws.textAll(m); });
+    rxDecoder.feed((const uint8_t*)data, len, [](const String& m) {
+      ws.textAll(m);
+      xSemaphoreTake(txLock, portMAX_DELAY);
+      if (inbox.size() < 32) inbox.push_back(m);
+      xSemaphoreGive(txLock);
+    });
   });
   auto drop = [](void*, AsyncClient* c) {
     rxConnected = false;
@@ -291,14 +310,35 @@ static void setupHttp() {
     j["triggerPin"] = cfg.triggerPin;
     j["powerOffOnStop"] = cfg.powerOffOnStop;
     j["trigger"] = digitalRead(cfg.triggerPin) == HIGH;
+    j["sinricKey"] = cfg.sinricKey;
+    j["sinricSecretSet"] = cfg.sinricSecret.length() > 0;  // Never echo the secret.
+    j["sinricDevice"] = cfg.sinricDevice;
+    j["voiceVolumeCap"] = cfg.voiceVolumeCap;
+    j["voiceConnected"] = voiceConnected();
     sendJson(req, j);
   });
 
   server.on("/api/config", HTTP_POST, [](AsyncWebServerRequest* req) {
     if (req->hasParam("receiver", true)) cfg.receiver = req->getParam("receiver", true)->value();
+    String oldSpotify = cfg.spotifyInput;
     if (req->hasParam("spotifyInput", true)) cfg.spotifyInput = req->getParam("spotifyInput", true)->value();
     if (req->hasParam("triggerPin", true)) cfg.triggerPin = req->getParam("triggerPin", true)->value().toInt();
     cfg.powerOffOnStop = req->hasParam("powerOffOnStop", true);
+    bool voiceChanged = false;
+    auto setStr = [&](const char* name, String& field) {
+      if (!req->hasParam(name, true)) return;
+      String v = req->getParam(name, true)->value();
+      v.trim();
+      if (v != field) { field = v; voiceChanged = true; }
+    };
+    setStr("sinricKey", cfg.sinricKey);
+    setStr("sinricDevice", cfg.sinricDevice);
+    // An empty secret field means "keep the saved one".
+    if (req->hasParam("sinricSecret", true) && req->getParam("sinricSecret", true)->value().length()) {
+      setStr("sinricSecret", cfg.sinricSecret);
+    }
+    if (req->hasParam("voiceVolumeCap", true))
+      cfg.voiceVolumeCap = constrain(req->getParam("voiceVolumeCap", true)->value().toInt(), 0, 100);
     cfg.receiver.trim();
     cfg.spotifyInput.trim();
     cfg.spotifyInput.toUpperCase();
@@ -307,6 +347,8 @@ static void setupHttp() {
     if (rx) rx->close();
     rxHost = "";
     req->redirect("/setup?saved=1");
+    if (cfg.spotifyInput != oldSpotify && cfg.sinricKey.length()) voiceChanged = true;
+    if (voiceChanged) restartAt = millis() + 1500;  // Sinric Pro starts once; reboot to apply.
   });
 
   server.on("/setup", HTTP_GET, [](AsyncWebServerRequest* req) {
@@ -354,16 +396,19 @@ void setup() {
   LittleFS.begin(true);
 
   WiFi.setHostname("onkyo-bridge");
-  WiFiManager wm;
-  wm.setConfigPortalTimeout(300);
-  // First boot (or Wi-Fi gone): open "Onkyo-Bridge" access point with a
-  // captive portal to pick the home network.
-  if (!wm.autoConnect("Onkyo-Bridge")) ESP.restart();
+  if (!connectWifi("Onkyo-Bridge")) ESP.restart();
   WiFi.setSleep(false);  // Lower latency for remote control.
 
   MDNS.begin("onkyo-bridge");
   MDNS.addService("http", "tcp", 80);
   setupHttp();
+  VoiceConfig vcfg;
+  vcfg.appKey = cfg.sinricKey;
+  vcfg.appSecret = cfg.sinricSecret;
+  vcfg.deviceId = cfg.sinricDevice;
+  vcfg.spotifyInput = cfg.spotifyInput;
+  vcfg.volumeCap = cfg.voiceVolumeCap;
+  voiceBegin(vcfg, [](const String& c) { sendToReceiver(c); });
   Serial.printf("Ready: http://onkyo-bridge.local  (http://%s)\n", WiFi.localIP().toString().c_str());
 }
 
@@ -376,6 +421,14 @@ void loop() {
   }
   serviceReceiver();
   serviceTrigger();
+  // Hand receiver updates to the voice integration from this task only.
+  xSemaphoreTake(txLock, portMAX_DELAY);
+  std::vector<String> msgs;
+  msgs.swap(inbox);
+  xSemaphoreGive(txLock);
+  for (auto& m : msgs) voiceOnReceiverMessage(m);
+  voiceHandle();
+  if (restartAt && (int32_t)(millis() - restartAt) >= 0) ESP.restart();
   ws.cleanupClients();
   if (WiFi.status() != WL_CONNECTED) {
     static uint32_t since = millis();
