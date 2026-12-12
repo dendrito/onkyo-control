@@ -13,9 +13,13 @@
 part = "preview";   // body | lid | knob | preview
 
 // ---- Inside (same as v1) ----
-inner_w = 100; inner_d = 72; inner_h = 40;
+inner_w = 100; inner_d = 76; inner_h = 40;
 wall = 2.6; floor_t = 2.2; lid_t = 3; fit = 0.25;
 esp_w = 28.5; esp_l = 58; esp_x = [4, 40];
+// The bridge slot (2nd board) also fits an ESP32-S3-DevKitC-1 (~69 x 26 mm) for a
+// later voice-assistant upgrade: its pedestal is longer and has no front stop.
+bridge_l = 70;
+mic = [14.5, 14.5];    // INMP441 module pocket under the lid's grille
 dac_w = 19; dac_l = 32; dac_x = 76;
 pedestal_h = 20; pcb_t = 1.6;
 usb_w = 14; usb_h = 9; usb_z = pedestal_h + pcb_t + 1.6;
@@ -76,10 +80,14 @@ module body() {
     for (x = [r_corner, ow - r_corner], y = [r_corner, od - r_corner]) translate([x, y, -0.01]) cylinder(d = 8.4, h = 0.8);
   }
   // Pedestals and back-stops (as v1)
-  for (x = esp_x) {
+  // Spotify board: pedestal + front stop
+  let (x = esp_x[0]) {
     translate([wall + x + esp_w / 2 - 6, wall + inner_d - esp_l + 8, floor_t - 0.01]) cube([12, esp_l - 16, pedestal_h]);
     translate([wall + x + esp_w / 2 - 6, wall + inner_d - esp_l - 2, floor_t - 0.01]) cube([12, 2, pedestal_h + 3]);
   }
+  // Bridge board: long pedestal fits WROOM (58 mm) or ESP32-S3 (69 mm)
+  let (x = esp_x[1])
+    translate([wall + x + esp_w / 2 - 6, wall + inner_d - esp_l + 8, floor_t - 0.01]) cube([12, esp_l - 16, pedestal_h]);
   translate([wall + dac_x + dac_w / 2 - 4, wall + inner_d - dac_l + 6, floor_t - 0.01]) cube([8, dac_l - 12, pedestal_h]);
 }
 
@@ -122,6 +130,17 @@ module lid() {
   }
 }
 
+// Mic pocket: a little frame on the inside of the lid, under the grille.
+// The INMP441 sits in it with its sound hole facing the grille; a dab of hot glue holds it.
+module mic_pocket() {
+  cx = r_corner + ow * 0.26; cy = od / 2;
+  translate([cx - mic[0] / 2 - 1.2, cy - mic[1] / 2 - 1.2, lid_t - 0.01]) difference() {
+    cube([mic[0] + 2.4, mic[1] + 2.4, 3]);
+    translate([1.2, 1.2, -1]) cube([mic[0], mic[1], 5]);
+    translate([-1, mic[1] / 2 - 2, 1]) cube([3, 6.4, 5]);  // wire exit
+  }
+}
+
 module knob() {
   // Knurled knob with a pointer dimple and a peg that snaps into the lid
   difference() {
@@ -141,11 +160,11 @@ module knob() {
 }
 
 if (part == "body") body();
-else if (part == "lid") lid();
+else if (part == "lid") { lid(); mic_pocket(); }
 else if (part == "knob") knob();
 else {
   color("#1d1f24") body();
   // Lid shown in place (flipped right side up)
-  color("#2a2d34") translate([0, od, oh + lid_t + 0.2]) mirror([0, 1, 0]) mirror([0, 0, 1]) translate([0, 0, 0]) lid();
+  color("#2a2d34") translate([0, od, oh + lid_t + 0.2]) mirror([0, 1, 0]) mirror([0, 0, 1]) { lid(); mic_pocket(); }
   color("#c9a227") translate([knob_x, od - knob_y, oh + lid_t + 0.2]) knob();
 }
