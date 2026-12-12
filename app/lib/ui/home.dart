@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../controller.dart';
 import '../settings.dart';
+import '../spotify.dart';
 import 'main_zone.dart';
 import 'media.dart';
 import 'settings_page.dart';
@@ -11,7 +12,8 @@ import 'zone2.dart';
 class HomePage extends StatefulWidget {
   final Settings settings;
   final ReceiverController controller;
-  const HomePage({super.key, required this.settings, required this.controller});
+  final SpotifyService? spotify;
+  const HomePage({super.key, required this.settings, required this.controller, this.spotify});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -41,7 +43,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   void _openSettings() => Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => SettingsPage(settings: widget.settings, controller: widget.controller)));
+      builder: (_) => SettingsPage(
+          settings: widget.settings, controller: widget.controller, spotify: widget.spotify)));
 
   @override
   Widget build(BuildContext context) {
@@ -52,7 +55,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         final pages = [
           MainZonePage(c: c),
           TunerPage(c: c),
-          MediaPage(c: c),
+          MediaPage(c: c, spotify: widget.spotify),
           Zone2Page(c: c),
         ];
         return Scaffold(
@@ -83,7 +86,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             destinations: const [
               NavigationDestination(icon: Icon(Icons.speaker_outlined), selectedIcon: Icon(Icons.speaker), label: 'Main'),
               NavigationDestination(icon: Icon(Icons.radio_outlined), selectedIcon: Icon(Icons.radio), label: 'Tuner'),
-              NavigationDestination(icon: Icon(Icons.queue_music_outlined), selectedIcon: Icon(Icons.queue_music), label: 'Media'),
+              NavigationDestination(icon: Icon(Icons.queue_music_outlined), selectedIcon: Icon(Icons.queue_music), label: 'Music'),
               NavigationDestination(icon: Icon(Icons.meeting_room_outlined), selectedIcon: Icon(Icons.meeting_room), label: 'Zone 2'),
             ],
           ),

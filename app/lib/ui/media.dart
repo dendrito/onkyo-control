@@ -2,12 +2,15 @@ import 'package:eiscp/eiscp.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../controller.dart';
+import '../spotify.dart';
+import 'spotify_card.dart';
 import 'widgets.dart';
 
 /// Now playing + transport for NET (internet radio, DLNA) and USB.
 class MediaPage extends StatelessWidget {
   final ReceiverController c;
-  const MediaPage({super.key, required this.c});
+  final SpotifyService? spotify;
+  const MediaPage({super.key, required this.c, this.spotify});
 
   @override
   Widget build(BuildContext context) {
@@ -18,7 +21,9 @@ class MediaPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
+        if (spotify != null) SpotifyCard(spotify: spotify!, c: c),
         SectionCard(
+          title: 'Receiver NET / USB',
           child: Column(children: [
             SegmentedButton<String>(
               segments: const [

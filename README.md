@@ -21,6 +21,11 @@ brings back **Spotify** (Spotify Connect + AirPlay) with automatic input switchi
 - All inputs, listening modes (full list plus Movie / Music / Game)
 - **Zone 2**: power, volume, mute, input
 - **Tuner**: FM/AM, tune up/down, direct frequency, presets 1–40
+- **Spotify panel** (Android, iOS, macOS): what's playing with cover art, play/pause/skip, and
+  "Play on Sala" which moves playback to the ESP32 player and switches the receiver input.
+  Uses your own Spotify developer app: add `onkyocontrol://spotify-auth` to its Redirect URIs in
+  the [Spotify dashboard](https://developer.spotify.com/dashboard). Client ID defaults to the
+  Quando app's; override with `--dart-define=SPOTIFY_CLIENT_ID=...`.
 - **Media**: now playing (title/artist/album) and play/pause/next for NET and USB
 - **Spotify button**: one tap powers on and switches to the ESP32 Spotify player's input
 - Live status: changes made with the physical remote show up instantly

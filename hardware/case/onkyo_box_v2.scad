@@ -17,14 +17,14 @@
 part = "preview";   // body | lid | knob | preview
 
 // ---- Inside (same as v1) ----
-inner_w = 132; inner_d = 76; inner_h = 40;
+inner_w = 146; inner_d = 76; inner_h = 40;
 wall = 2.6; floor_t = 2.2; lid_t = 3; fit = 0.25;
 esp_w = 28.5; esp_l = 58; esp_x = [4, 40];
 // The bridge slot (2nd board) also fits an ESP32-S3-DevKitC-1 (~69 x 26 mm) for a
 // later voice-assistant upgrade: its pedestal is longer and has no front stop.
 bridge_l = 70;
 mic = [14.5, 14.5];    // INMP441 module pocket under the lid's grille
-dac_w = 19; dac_l = 32; dac_x = 76;
+dac_w = 19; dac_l = 32; dac_x = 72;  // 3.5 mm jack centre at x = 81.5
 pedestal_h = 20; pcb_t = 1.6;
 usb_w = 14; usb_h = 9; usb_z = pedestal_h + pcb_t + 1.6;
 jack_d = 10; jack_z = pedestal_h + pcb_t + 3;
@@ -33,12 +33,13 @@ jack_d = 10; jack_z = pedestal_h + pcb_t + 3;
 // Analog: 2 panel-mount RCA sockets (L/R) wired to the DAC's L/G/R pads.
 rca_hole = 8.2;        // Typical panel RCA thread; measure yours
 rca_z = 22;            // Height of the RCA centres above the floor
-rca_x = [80, 92];      // Centres (inside X), red/white
+rca_x = [99, 111];     // Centres (inside X), white/red
 // Digital: I2S->S/PDIF transmitter module with its own coax + optical
 // connectors on one edge, poking through a window in the back wall.
-tx_x = 99; tx_w = 30; tx_l = 45;      // Module footprint (measure yours)
+tx_x = 116; tx_w = 30; tx_l = 45;      // Module footprint (measure yours)
 tx_window = [29, 15];                  // Opening for its coax + optical jacks
-use_dac_jack = false;                  // true = 3.5 mm jack hole instead of RCA
+out_jack = true;                       // DAC's own 3.5 mm jack through the back
+out_rca = true;                        // 2 panel RCA sockets wired to the DAC pads
 
 // ---- Style ----
 r_corner = 9;          // Big soft corners
@@ -86,9 +87,9 @@ module body() {
       translate([wall + x + esp_w / 2, od - wall - 1, floor_t + usb_z]) rotate([-90, 0, 0])
         hull() for (dx = [-(usb_w - usb_h) / 2, (usb_w - usb_h) / 2]) translate([dx, 0, 0]) cylinder(d = usb_h, h = wall + 2);
     // Audio: 3.5 mm jack (simple build) or 2 analog RCA sockets ("both" build)
-    if (use_dac_jack)
+    if (out_jack)
       translate([wall + dac_x + dac_w / 2, od - wall - 1, floor_t + jack_z]) rotate([-90, 0, 0]) cylinder(d = jack_d, h = wall + 2);
-    else
+    if (out_rca)
       for (x = rca_x) translate([wall + x, od - wall - 1, floor_t + rca_z]) rotate([-90, 0, 0]) cylinder(d = rca_hole, h = wall + 2);
     // Digital transmitter window
     translate([wall + tx_x + (tx_w - tx_window[0]) / 2, od - wall - 1, floor_t + pedestal_h - 1])
@@ -110,7 +111,7 @@ module body() {
   let (x = esp_x[1])
     translate([wall + x + esp_w / 2 - 6, wall + inner_d - esp_l + 8, floor_t - 0.01]) cube([12, esp_l - 16, pedestal_h]);
   // DAC sits further forward when wired to panel RCAs (its jack isn't used)
-  translate([wall + dac_x + dac_w / 2 - 4, wall + inner_d - dac_l - 10 + 6, floor_t - 0.01]) cube([8, dac_l - 12, pedestal_h]);
+  translate([wall + dac_x + dac_w / 2 - 4, wall + inner_d - dac_l + (out_jack ? 0 : -10) + 6, floor_t - 0.01]) cube([8, dac_l - 12, pedestal_h]);
   // Transmitter module pedestal (connectors at the back wall)
   translate([wall + tx_x + tx_w / 2 - 6, wall + inner_d - tx_l + 6, floor_t - 0.01]) cube([12, tx_l - 12, pedestal_h]);
 }

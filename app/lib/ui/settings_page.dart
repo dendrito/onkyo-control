@@ -5,11 +5,13 @@ import '../controller.dart';
 import '../net/bridge_transport.dart';
 import '../net/platform.dart';
 import '../settings.dart';
+import '../spotify.dart';
 
 class SettingsPage extends StatefulWidget {
   final Settings settings;
   final ReceiverController controller;
-  const SettingsPage({super.key, required this.settings, required this.controller});
+  final SpotifyService? spotify;
+  const SettingsPage({super.key, required this.settings, required this.controller, this.spotify});
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -21,6 +23,7 @@ class _SettingsPageState extends State<SettingsPage> {
   late final _bridge = TextEditingController(text: widget.settings.bridgeUrl);
   late double _cap = widget.settings.volumeCap.toDouble();
   late String? _spotify = widget.settings.spotifyInput;
+  late final _playerName = TextEditingController(text: widget.spotify?.playerName ?? '');
   bool _scanning = false;
   List<DiscoveryReply>? _found;
   String? _scanError;
@@ -52,6 +55,7 @@ class _SettingsPageState extends State<SettingsPage> {
       spotifyInput: _spotify,
       clearSpotify: _spotify == null,
     );
+    await widget.spotify?.setPlayerName(_playerName.text);
     widget.controller.connect();
     if (mounted) Navigator.pop(context);
   }
@@ -151,6 +155,19 @@ class _SettingsPageState extends State<SettingsPage> {
               ],
               onChanged: (v) => setState(() => _spotify = v),
             ),
+            if (widget.spotify != null) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: _playerName,
+                decoration: const InputDecoration(
+                  labelText: 'Spotify player name',
+                  hintText: 'Sala (as shown in the Spotify app)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              if (widget.spotify!.signedIn)
+                TextButton(onPressed: widget.spotify!.signOut, child: const Text('Sign out of Spotify')),
+            ],
             const SizedBox(height: 24),
             FilledButton(onPressed: _save, child: const Text('Save and connect')),
           ]),
