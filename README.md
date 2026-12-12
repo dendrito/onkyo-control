@@ -26,6 +26,15 @@ brings back **Spotify** (Spotify Connect + AirPlay) with automatic input switchi
 - Live status: changes made with the physical remote show up instantly
 - Light/dark mode, works on phones, tablets and desktop
 
+## Voice control
+
+- **Siri / Shortcuts (iPhone, iPad, Mac):** built into the app, no setup. Say e.g.
+  "Turn on the receiver with Onkyo Control", "Switch to Spotify with Onkyo Control",
+  "Set the volume with Onkyo Control", "Turn it down with Onkyo Control". All actions also
+  appear in the Shortcuts app for automations. Requires iOS 16 / macOS 13.
+- **Alexa and Google Assistant:** through the ESP32 bridge and a free
+  [Sinric Pro](https://sinric.pro) account — see [docs/voice-assistants.md](docs/voice-assistants.md).
+
 ## Receiver setup
 
 On the TX-NR709: **Setup → Hardware Setup → Network** — make sure it has an IP address, and
