@@ -1,0 +1,124 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.50.3'
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - name: Protocol library
+        working-directory: packages/eiscp
+        run: dart pub get && dart analyze && dart test
+      - name: Computer bridge
+        working-directory: bridge
+        run: dart pub get && dart analyze && dart test
+      - name: App
+        working-directory: app
+        run: flutter pub get && flutter analyze && flutter test
+
+  web-and-bridge:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - run: tools/build_web_for_bridge.sh
+      - name: Package computer bridge (Linux x64 binary + webapp)
+        run: |
+          cd bridge && dart pub get && mkdir -p ../dist/onkyo-bridge
+          dart compile exe bin/bridge.dart -o ../dist/onkyo-bridge/onkyo-bridge
+          cp -r ../app/build/web ../dist/onkyo-bridge/web
+          cd ../dist && tar czf onkyo-bridge-linux-x64.tar.gz onkyo-bridge
+          cd ../app/build/web && zip -qr ../../../dist/onkyo-webapp.zip .
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: 'dist/*.zip' }
+      - uses: actions/upload-artifact@v4
+        with: { name: bridge-linux, path: 'dist/*.tar.gz' }
+
+  android:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - working-directory: app
+        run: flutter build apk --release
+      - run: mkdir -p dist && cp app/build/app/outputs/flutter-apk/app-release.apk dist/onkyo-control.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: android, path: dist/onkyo-control.apk }
+
+  macos:
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - name: macOS app (ad-hoc signed)
+        working-directory: app
+        run: flutter build macos --release
+      - name: iOS (compile check only; sign in Xcode to install)
+        working-directory: app
+        run: flutter build ios --release --no-codesign
+      - name: Package
+        run: |
+          mkdir -p dist
+          ditto -c -k --keepParent "app/build/macos/Build/Products/Release/Onkyo Control.app" dist/onkyo-control-macos.zip
+          cd bridge && dart pub get && mkdir -p ../dist/onkyo-bridge
+          dart compile exe bin/bridge.dart -o ../dist/onkyo-bridge/onkyo-bridge
+          cd ../dist && tar czf onkyo-bridge-macos-arm64.tar.gz onkyo-bridge
+      - uses: actions/upload-artifact@v4
+        with: { name: macos, path: 'dist/onkyo-*.*' }
+
+  esp32-bridge:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: '${{ env.FLUTTER_VERSION }}', channel: stable, cache: true }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install platformio esptool
+      - run: tools/build_web_for_esp32.sh
+      - name: Build firmware and filesystem
+        working-directory: firmware/esp32-bridge
+        run: pio run && pio run -t buildfs
+      - name: Merge into one flashable image (write at offset 0x0)
+        working-directory: firmware/esp32-bridge/.pio/build/esp32
+        run: |
+          BOOT_APP0=$(find ~/.platformio/packages/framework-arduinoespressif32 -name boot_app0.bin | head -1)
+          python -m esptool --chip esp32 merge_bin -o ${{ github.workspace }}/onkyo-bridge-esp32.bin \
+            --flash_mode dio --flash_size 4MB \
+            0x1000 bootloader.bin 0x8000 partitions.bin 0xe000 "$BOOT_APP0" \
+            0x10000 firmware.bin 0x1F0000 littlefs.bin
+      - uses: actions/upload-artifact@v4
+        with: { name: esp32-bridge, path: onkyo-bridge-esp32.bin }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [web-and-bridge, android, macos, esp32-bridge]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with: { files: 'dist/*' }

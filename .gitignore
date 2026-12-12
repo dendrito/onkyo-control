@@ -1,0 +1,8 @@
+.DS_Store
+.idea/
+.vscode/
+*.iml
+.dart_tool/
+build/
+firmware/esp32-bridge/.pio/
+firmware/esp32-bridge/data/
