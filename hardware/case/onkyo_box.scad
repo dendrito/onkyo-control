@@ -1,4 +1,4 @@
-// Onkyotrol — case for 2× ESP32 dev boards + PCM5102A DAC.
+// Bota Som — case for 2× ESP32 dev boards + PCM5102A DAC.
 // All cables leave through the back wall. Boards sit on pedestals and are
 // held with double-sided foam tape, so jumper wires on the downward pins
 // have room underneath. Measure your boards and adjust the parameters.

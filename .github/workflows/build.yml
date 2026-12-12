@@ -81,7 +81,7 @@ jobs:
       - name: Package
         run: |
           mkdir -p dist
-          ditto -c -k --keepParent "app/build/macos/Build/Products/Release/Onkyotrol.app" dist/onkyo-control-macos.zip
+          ditto -c -k --keepParent "app/build/macos/Build/Products/Release/Bota Som.app" dist/onkyo-control-macos.zip
           cd bridge && dart pub get && mkdir -p ../dist/onkyo-bridge
           dart compile exe bin/bridge.dart -o ../dist/onkyo-bridge/onkyo-bridge
           cd ../dist && tar czf onkyo-bridge-macos-arm64.tar.gz onkyo-bridge

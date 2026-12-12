@@ -13,7 +13,7 @@ Future<void> main(List<String> argv) async {
     ..addFlag('help', abbr: 'h', negatable: false);
   final a = p.parse(argv);
   if (a['help'] as bool) {
-    stdout.writeln('Onkyotrol bridge\n\n${p.usage}');
+    stdout.writeln('Bota Som bridge\n\n${p.usage}');
     return;
   }
   final web = a['web'] as String? ??

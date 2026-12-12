@@ -1,4 +1,4 @@
-// "Hi-Fi Link" case v2 — a tiny retro hi-fi component for the ESP32 bridge,
+// "Bota Som" case v2 (Hi-Fi Link design) — a tiny retro hi-fi component for the ESP32 bridge,
 // the Spotify ESP32 and the PCM5102A DAC.
 //
 // Look: soft rounded slab, fluted front fascia like a vintage amplifier,
@@ -45,7 +45,7 @@ out_rca = true;                        // 2 panel RCA sockets wired to the DAC p
 r_corner = 9;          // Big soft corners
 fascia_depth = 1.6;    // Depth of the front flutes
 led_window = [8, 3];   // Slot to see the bridge's LED (fill with clear tape)
-label = "HI-FI LINK";
+label = "BOTA SOM";
 
 $fn = 64;
 ow = inner_w + 2 * wall;

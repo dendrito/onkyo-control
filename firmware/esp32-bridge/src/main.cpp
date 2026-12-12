@@ -1,8 +1,8 @@
-// Onkyotrol bridge for ESP32.
+// Bota Som bridge for ESP32.
 //
 // - Joins your Wi-Fi (first boot: join the "Onkyo-Bridge" network to set it up)
 // - Finds the receiver by eISCP UDP broadcast, keeps one TCP link to it
-// - Serves the Onkyotrol webapp from LittleFS at http://onkyo-bridge.local
+// - Serves the Bota Som webapp from LittleFS at http://onkyo-bridge.local
 // - WebSocket /ws relays ISCP commands (same protocol as the Dart bridge)
 // - GET /api/cmd/PWR01 for shortcuts and automations
 // - Optional "Spotify trigger" input: when the Spotify ESP32's amp pin goes

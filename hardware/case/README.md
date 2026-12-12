@@ -1,6 +1,6 @@
 # Case for the ESP32 bridge + Spotify player
 
-## v2 "Hi-Fi Link" (recommended)
+## v2 "Bota Som" (Hi-Fi Link design, recommended)
 
 ![v2](preview_v2.png)
 
