@@ -18,6 +18,8 @@ analog input. It needs **Spotify Premium**.
 Don't put it inside the receiver (mains voltage, heat, and the metal case blocks Wi-Fi).
 Stick it to the back of the receiver or the shelf.
 
+> Want digital (coax/optical) output too, or Spotify in Zone 2? See [audio-outputs.md](audio-outputs.md).
+
 ## 1. Wire the DAC
 
 | PCM5102A pin | ESP32 pin |

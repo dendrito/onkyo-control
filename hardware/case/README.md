@@ -8,7 +8,14 @@ A tiny vintage hi-fi component: soft rounded body, fluted amp-style front, honey
 volume-scale ticks and a knurled knob on the lid (decorative; it can spin freely).
 Files: `body_v2.stl`, `lid_v2.stl`, `knob_v2.stl`, source `onkyo_box_v2.scad`.
 Suggested colours: matte black body and lid, gold/brass PLA or PETG for the knob.
-Print the lid top-face down; the knob upright. About 75 g of filament in total.
+Print the lid top-face down; the knob upright. About 90 g of filament in total.
+
+Back panel ("both" audio build, ~13.7 × 8.1 × 4.6 cm): 2 USB openings, 2 holes for panel-mount
+RCA sockets (analog L/R) and a window for the S/PDIF module's coax + optical jacks. Set
+`use_dac_jack = true` for the simple 3.5 mm build. Measure the transmitter module before printing
+and adjust `tx_*`.
+
+![back](preview_v2_back.png)
 
 ## v1 (plain)
 
