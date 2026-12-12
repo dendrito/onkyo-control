@@ -44,7 +44,7 @@ DAC analog out → panel RCA: solder **L** to the white RCA centre, **R** to the
 2. **Setup → Input/Output Assign → Digital Audio Input**: assign that coax/optical input to the
    same selector (TV/CD). The main zone then uses digital, while **Zone 2 automatically uses the
    analog pair** of that selector.
-3. In Onkyo Control's settings, set **Spotify button** to TV/CD; on the ESP32 bridge's setup page,
+3. In Onkyotrol's settings, set **Spotify button** to TV/CD; on the ESP32 bridge's setup page,
    set the Spotify trigger input to TV/CD.
 
 ## Digital-only alternative (cheapest)

@@ -1,4 +1,4 @@
-# Onkyo Control
+# Onkyotrol
 
 Remote control for the **Onkyo TX-NR709** receiver (and most 2010–2013 Onkyo/Integra
 network receivers) on **Android, iOS, macOS and the web**, plus an ESP32 add-on that
@@ -34,8 +34,8 @@ brings back **Spotify** (Spotify Connect + AirPlay) with automatic input switchi
 ## Voice control
 
 - **Siri / Shortcuts (iPhone, iPad, Mac):** built into the app, no setup. Say e.g.
-  "Turn on the receiver with Onkyo Control", "Switch to Spotify with Onkyo Control",
-  "Set the volume with Onkyo Control", "Turn it down with Onkyo Control". All actions also
+  "Turn on the receiver with Onkyotrol", "Switch to Spotify with Onkyotrol",
+  "Set the volume with Onkyotrol", "Turn it down with Onkyotrol". All actions also
   appear in the Shortcuts app for automations. Requires iOS 16 / macOS 13.
 - **Alexa and Google Assistant:** through the ESP32 bridge and a free
   [Sinric Pro](https://sinric.pro) account — see [docs/voice-assistants.md](docs/voice-assistants.md).

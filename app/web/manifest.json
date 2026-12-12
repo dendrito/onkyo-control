@@ -1,6 +1,6 @@
 {
-    "name": "Onkyo Control",
-    "short_name": "Onkyo",
+    "name": "Onkyotrol",
+    "short_name": "Onkyotrol",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

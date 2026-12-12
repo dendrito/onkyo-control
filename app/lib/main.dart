@@ -27,7 +27,7 @@ class OnkyoApp extends StatelessWidget {
   Widget build(BuildContext context) {
     const seed = Color(0xFF2F6FED);
     return MaterialApp(
-      title: 'Onkyo Control',
+      title: 'Onkyotrol',
       debugShowCheckedModeBanner: false,
       themeMode: ThemeMode.system,
       theme: ThemeData(colorSchemeSeed: seed, brightness: Brightness.light),

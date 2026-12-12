@@ -1,5 +1,5 @@
 name: onkyo_bridge
-description: Tiny LAN bridge that lets the Onkyo Control webapp reach the receiver (WebSocket <-> eISCP TCP) and serves the webapp.
+description: Tiny LAN bridge that lets the Onkyotrol webapp reach the receiver (WebSocket <-> eISCP TCP) and serves the webapp.
 version: 1.0.0
 publish_to: none
 

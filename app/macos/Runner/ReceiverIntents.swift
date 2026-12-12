@@ -1,7 +1,7 @@
 // Siri & Shortcuts support (iOS 16+ / macOS 13+).
 //
-// Phrases work without any setup: "Turn on the receiver with Onkyo Control",
-// "Set the volume with Onkyo Control", "Switch input with Onkyo Control"...
+// Phrases work without any setup: "Turn on the receiver with Onkyotrol",
+// "Set the volume with Onkyotrol", "Switch input with Onkyotrol"...
 // The intents read the connection settings the Flutter app saved
 // (shared_preferences keys are stored in UserDefaults with a "flutter." prefix)
 // and send eISCP commands directly, or via the bridge if the app uses one.
@@ -17,7 +17,7 @@ enum ReceiverLinkError: Error, CustomLocalizedStringResourceConvertible {
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
-    case .notConfigured: return "Open Onkyo Control and set up your receiver first."
+    case .notConfigured: return "Open Onkyotrol and set up your receiver first."
     case .unreachable: return "I couldn't reach the receiver. Is it on the same Wi-Fi?"
     }
   }
@@ -195,7 +195,7 @@ struct SelectInputIntent: AppIntent {
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let link = ReceiverLink()
     guard let code = input.code(link) else {
-      return .result(dialog: "Set the Spotify input in Onkyo Control's settings first.")
+      return .result(dialog: "Set the Spotify input in Onkyotrol's settings first.")
     }
     try await link.send(["PWR01", "SLI\(code)"])
     return .result(dialog: "Switched to \(ReceiverInput.caseDisplayRepresentations[input]!.title).")
